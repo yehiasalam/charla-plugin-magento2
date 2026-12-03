@@ -159,54 +159,100 @@ bin/fixperms && bin/fixowns   # if you hit permission problems
 
 ---
 
-## Testing an extension
+## Testing the Charla Widget extension (`Charla_Widget`)
 
-Put the module in `src/app/code/<Vendor>/<Module>/` (edit with VS Code via the WSL extension: `code .`).
+Extension repo: https://github.com/yehiasalam/charla-plugin-magento2
+Module name: `Charla_Widget` (installed at `src/app/code/Charla/Widget/`).
 
-Verify the container can see it:
+### Repo layout
+
+The repo is laid out as an `app/code` tree, so the real module is nested inside it at `Charla/Widget/` (that is where `registration.php` lives). It also contains docs and screenshots (`readme-internal.md`, `server-sandbox.md`, `userguide.pdf`, ...) that must **not** end up inside Magento's `app/code`. Keep the repo as a separate working copy and copy only the module into Magento.
+
+### 1. Clone the repo and copy the module in
+
+Run from `~/sites/magento.test`:
 
 ```bash
-bin/clinotty ls /var/www/html/app/code/<Vendor>
+git clone https://github.com/yehiasalam/charla-plugin-magento2 ~/charla-plugin-magento2
+mkdir -p src/app/code/Charla
+cp -r ~/charla-plugin-magento2/Charla/Widget src/app/code/Charla/Widget
+find src/app/code/Charla/Widget -name registration.php
 ```
 
-If it is missing in the container, copy it over:
+The last command must print `src/app/code/Charla/Widget/registration.php`. If it prints a doubled path like `.../Widget/Charla/Widget/registration.php`, you cloned straight into `app/code`. Fix it:
+
+```bash
+mv src/app/code/Charla/Widget ~/charla-plugin-magento2
+cp -r ~/charla-plugin-magento2/Charla/Widget src/app/code/Charla/Widget
+```
+
+Read the repo's `readme-internal.md` and `server-sandbox.md` before testing, in case they describe sandbox or test settings.
+
+### 2. Check the container sees it
+
+```bash
+bin/clinotty ls /var/www/html/app/code/Charla/Widget
+```
+
+If the folder is missing, sync it and check again:
 
 ```bash
 bin/copytocontainer app/code
 ```
 
-Enable it:
+### 3. Enable the module
 
 ```bash
-bin/magento module:enable <Vendor>_<Module>
+bin/magento deploy:mode:set developer
+bin/magento module:enable Charla_Widget
 bin/magento setup:upgrade
 bin/magento cache:flush
-bin/magento module:status <Vendor>_<Module>
+bin/magento module:status Charla_Widget
+```
+
+`module:status` should list `Charla_Widget` as enabled.
+
+### 4. Configure it
+
+1. Log in to admin (`bin/magento info:adminuri`).
+2. Go to **Stores → Configuration** and find the **Charla** section (if it is not a top-level tab, search "Charla" in the admin search).
+3. Enter your Charla **Property ID / Public Key** (from https://app.charla.com → Settings → your property), save, then run `bin/magento cache:flush`.
+
+### 5. Test checklist
+
+- **Widget loads:** open https://magento.test in a private window. The Charla widget should appear.
+- **Toggle off:** clear the Property ID (or disable the module) and confirm the widget disappears and no Charla script tag remains.
+- **Pages:** check home, category, product, cart, and checkout. Checkout is the most likely to break because Magento enforces CSP more strictly there.
+- **CSP:** DevTools → Console should show no "Content Security Policy" errors. If it does, check `etc/csp_whitelist.xml` covers the Charla widget, API, and websocket domains.
+- **Script URL:** DevTools → Network, filter by "charla". Your Property ID should be in the request.
+- **Store scope:** if the extension supports it, set a different Property ID at store-view level and confirm the right one loads per store.
+- **Cache:** after changing config, flush caches and confirm the storefront reflects it.
+- **Logs:** run `bin/log` while testing and watch `exception.log` and `system.log`.
+- **Disable and re-enable:** `bin/magento module:disable Charla_Widget`, then `setup:upgrade`, then enable again, and confirm the saved config survives.
+- **Code style:** `bin/phpcs app/code/Charla/Widget` (the Marketplace checks against the Magento2 standard).
+
+### 6. Iterating on changes
+
+Edit files in `~/charla-plugin-magento2/Charla/Widget` (open it with VS Code via `code ~/charla-plugin-magento2`) so git only tracks the repo, then sync into Magento:
+
+```bash
+rsync -a --delete ~/charla-plugin-magento2/Charla/Widget/ ~/sites/magento.test/src/app/code/Charla/Widget/
+cd ~/sites/magento.test
+bin/copytocontainer app/code        # only if the container does not pick up changes automatically
+bin/magento cache:flush
 ```
 
 | You changed | Run |
 |---|---|
-| PHP logic | usually nothing (caches are auto-cleaned by cache-clean) |
-| `etc/*.xml`, layout, templates | `bin/magento cache:flush` |
-| DB schema / patches | `bin/magento setup:upgrade` |
-| New plugin, preference, constructor args | `bin/magento setup:di:compile`, or clear `generated/` |
+| PHP logic | usually nothing, then re-sync |
+| `etc/*.xml` (config, CSP, layout), templates | `bin/magento cache:flush` |
+| `db_schema.xml` or patches | `bin/magento setup:upgrade` |
+| New plugin, preference, or constructor args | `bin/clinotty rm -rf generated/code generated/metadata`, then `bin/magento cache:flush` |
+| LESS / JS / static files | `rm -rf src/pub/static/frontend src/var/view_preprocessed`, then reload |
 
-Composer-package extensions:
+Debugging: logs are in `var/log/` (`bin/log`). Xdebug runs in its own `phpfpm-xdebug` container and is triggered per request by the `XDEBUG_SESSION` cookie (use the Xdebug helper browser extension). The old `bin/xdebug enable/disable` script is deprecated. VS Code path mapping: `/var/www/html` to your `src` folder.
 
-```bash
-bin/composer require vendor/module-name
-bin/magento module:enable Vendor_ModuleName
-bin/magento setup:upgrade
-```
-
-Tests and code style:
-
-```bash
-bin/test/unit app/code/<Vendor>/<Module>/Test/Unit
-bin/phpcs app/code/<Vendor>/<Module>
-```
-
-Debugging: logs are in `var/log/` (`bin/log`). Xdebug runs in its own `phpfpm-xdebug` container and is triggered per request by the `XDEBUG_SESSION` cookie (use the Xdebug helper browser extension). The old `bin/xdebug enable/disable` script is deprecated. VS Code path mapping: `/var/www/html` → your `src` folder.
+Commit and push changes from `~/charla-plugin-magento2`, not from Magento's `src/` folder.
 
 ---
 
