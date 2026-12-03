@@ -12,6 +12,7 @@ class Data extends \Magento\Framework\App\Helper\AbstractHelper
     protected $customer_session_factory;
     protected $checkout_session_factory;
     protected $block_cart;
+    protected $catalogHelper;
 
     public function __construct( 
             \Magento\Framework\App\Helper\Context $context, 
@@ -22,10 +23,13 @@ class Data extends \Magento\Framework\App\Helper\AbstractHelper
             \Magento\Checkout\Model\SessionFactory $checkout_session_factory,
             \Magento\Customer\Model\SessionFactory $customer_session_factory,
             \Magento\Checkout\Block\Cart $block_cart,
-            \Magento\Framework\App\Http\Context $httpContext ) {
+            \Magento\Framework\App\Http\Context $httpContext,
+            \Magento\Catalog\Helper\Data $catalogHelper ) {
             
                             
              parent::__construct($context); 
+
+             $this->catalogHelper = $catalogHelper;
 
              $this->log = $log;
              $this->_scopeConfig = $scopeConfig;
@@ -96,12 +100,25 @@ class Data extends \Magento\Framework\App\Helper\AbstractHelper
             'total' => is_null($mtotals['grand_total']['value']) ? '0' : strval($mtotals['grand_total']['value'])
         ));
 
+        $browsing = null;
+        $current = $this->catalogHelper->getProduct();
+        if ($current && $current->getId()) {
+            $browsing = array(
+                'id' => strval($current->getId()),
+                'title' => $current->getName(),
+                'description' => mb_substr(trim(strip_tags((string) ($current->getShortDescription() ?: $current->getDescription()))), 0, 500),
+                'price' => strval($current->getFinalPrice())
+            );
+        }
+
         return json_encode(array(
-            'shop' => 'magento2',
+            'shop' => 'adobemagento',
+            'base_url' => $this->storeManager->getStore()->getBaseUrl(\Magento\Framework\UrlInterface::URL_TYPE_WEB),
             'email' => $customer_email,
             'totals' => $totals,
             'items' => $items,
-            'currency' => $quote->getQuoteCurrencyCode()
+            'currency' => $quote->getQuoteCurrencyCode(),
+            'browsing' => $browsing
         ));
 
     }

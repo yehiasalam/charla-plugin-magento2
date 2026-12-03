@@ -9,11 +9,17 @@
             <label>Widget Settings</label>
             <tab>charla</tab>
             <resource>Charla_Widget::widget_settings</resource>
+            <group id="connect" translate="label" type="text" sortOrder="5" showInDefault="1" showInWebsite="0" showInStore="0">
+                <label>Connect</label>
+                <field id="connect_button" translate="label" type="button" sortOrder="1" showInDefault="1">
+                    <frontend_model>Charla\Widget\Block\Adminhtml\System\Config\Connect</frontend_model>
+                </field>
+            </group>
             <group id="general" translate="label" type="text" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
                 <label>Widget Settings</label>
                 <field id="property" translate="label" type="text" sortOrder="1" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Property ID</label>
-                    <comment>Enter your Property Public Key found on the Settings page in Charla Backend. Navigate to your property and you will find the public key in the General section.</comment>
+                    <comment>Set automatically when you connect with Charla. Only change it to use a different Charla property: enter its Public Key, found in the General section of the property settings in Charla.</comment>
                 </field>
             </group>
         </section>

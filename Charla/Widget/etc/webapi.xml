@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<routes xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Webapi:etc/webapi.xsd">
+    <route url="/V1/charla/settings" method="PUT">
+        <service class="Charla\Widget\Api\SettingsInterface" method="save"/>
+        <resources>
+            <resource ref="Charla_Widget::api"/>
+        </resources>
+    </route>
+</routes>

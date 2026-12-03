@@ -4,7 +4,15 @@
         <charla>
             <general>
                 <property></property>
+                <charla_url>https://app.charla.com</charla_url>
             </general>
+            <webhook>
+                <url></url>
+                <secret></secret>
+            </webhook>
+            <connect>
+                <store_url></store_url>
+            </connect>
         </charla>
     </default>
 </config>
