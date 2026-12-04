@@ -76,6 +76,14 @@ class Config
     }
 
     /**
+     * Forgets the property and the product webhook, so the store is no longer connected.
+     */
+    public function clearSettings()
+    {
+        $this->saveSettings('', '', '');
+    }
+
+    /**
      * Stores the property id and the product webhook. An empty $webhookUrl turns the product events off.
      */
     public function saveSettings($propertyId, $webhookUrl, $webhookSecret)

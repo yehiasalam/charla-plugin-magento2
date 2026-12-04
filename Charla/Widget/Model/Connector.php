@@ -100,7 +100,7 @@ class Connector
         $storeUrl = $this->getStoreUrl();
         $this->config->saveStoreUrl($storeUrl);
 
-        $response = $this->post($this->config->getCharlaUrl() . '/externaladobemagento/authcallback', [
+        $response = $this->post($this->config->getCharlaUrl() . '/externaladobemagento/authcallback', $this->json->serialize([
             'store_base_url' => $storeUrl,
             'consumer_key' => $consumer->getKey(),
             'consumer_secret' => $consumer->getSecret(),
@@ -109,13 +109,39 @@ class Connector
             'store_name' => $this->getStoreName(),
             'owner_email' => (string) $this->scopeConfig->getValue('trans_email/ident_general/email'),
             'owner_name' => (string) $this->scopeConfig->getValue('trans_email/ident_general/name'),
-        ]);
+        ]));
 
         if (empty($response['redirect_url'])) {
             throw new LocalizedException(__('Charla did not answer with a page to continue to.'));
         }
 
         return $response['redirect_url'];
+    }
+
+    /**
+     * Disconnects the store from its Charla property. Charla unlinks the store and clears the webhook on this side
+     * through the REST endpoint; the settings are cleared here as well, so it holds even if that call did not make it.
+     *
+     * @return string The Charla url to send the merchant's browser to
+     * @throws LocalizedException
+     */
+    public function disconnect()
+    {
+        $integration = $this->integrationService->findByName(self::INTEGRATION_NAME);
+        $token = $integration->getId() ? $this->oauthService->getAccessToken($integration->getConsumerId()) : null;
+        if (!$token) {
+            throw new LocalizedException(__('The Charla integration credentials could not be found.'));
+        }
+
+        $storeUrl = $this->config->getStoreUrl() ?: $this->getStoreUrl();
+        $body = $this->json->serialize(['store' => $storeUrl, 'sent_at' => time()]);
+        $signature = base64_encode(hash_hmac('sha256', $body, $token->getSecret(), true));
+
+        // 404: Charla no longer has this store linked, so there is only the local state left to clear
+        $this->post($this->config->getCharlaUrl() . '/externaladobemagento/disconnect', $body, ['X-Charla-Signature: ' . $signature], [404]);
+        $this->config->clearSettings();
+
+        return $this->config->getCharlaUrl() . '/settings/integrations';
     }
 
     /**
@@ -162,21 +188,23 @@ class Connector
 
     /**
      * @param string $url
-     * @param array $data
+     * @param string $body JSON
+     * @param array $headers Extra request headers
+     * @param int[] $tolerated Statuses that are not an error for the caller
      * @return array
      * @throws LocalizedException
      */
-    private function post($url, array $data)
+    private function post($url, $body, array $headers = [], array $tolerated = [])
     {
         $curl = curl_init($url);
         curl_setopt_array($curl, [
             CURLOPT_POST => true,
-            CURLOPT_POSTFIELDS => $this->json->serialize($data),
+            CURLOPT_POSTFIELDS => $body,
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_CONNECTTIMEOUT => 10,
-            // Charla calls back into this store to verify the credentials before it answers
+            // Charla calls back into this store (to verify the credentials, or to clear the webhook) before it answers
             CURLOPT_TIMEOUT => 60,
-            CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Accept: application/json'],
+            CURLOPT_HTTPHEADER => array_merge(['Content-Type: application/json', 'Accept: application/json'], $headers),
         ]);
         $body = curl_exec($curl);
         $status = (int) curl_getinfo($curl, CURLINFO_HTTP_CODE);
@@ -193,7 +221,7 @@ class Connector
             $decoded = [];
         }
 
-        if ($status < 200 || $status >= 300) {
+        if (($status < 200 || $status >= 300) && !in_array($status, $tolerated, true)) {
             $message = is_array($decoded) && !empty($decoded['error']) ? $decoded['error'] : __('Charla answered with HTTP %1.', $status);
             throw new LocalizedException(__($message));
         }

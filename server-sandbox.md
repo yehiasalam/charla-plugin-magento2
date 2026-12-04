@@ -143,6 +143,14 @@ bin/magento cache:flush
 
 ---
 
+# 11. Add Sample data
+
+You can simply run:
+
+```bash
+bin/init
+```
+
 ## Daily commands (run from `~/sites/magento.test`)
 
 ```bash
@@ -212,13 +220,62 @@ bin/magento module:status Charla_Widget
 
 `module:status` should list `Charla_Widget` as enabled.
 
-### 4. Configure it
+### 4. Expose the store to the internet with ngrok (for the "Connect with Charla" flow)
+
+The "Connect with Charla" button calls Charla's servers, which then call back into your store to
+verify the integration credentials (see `Connector::connect()` in `Charla/Widget/Model/Connector.php`).
+`https://magento.test` alone isn't reachable from there — it only resolves on your own machine. Use a
+tunnel, and point Magento's Base URL at the tunnel's public domain, since that's the URL the module
+reports back to Charla as `store_base_url`. Skip this section if you only need to test the widget
+script/CSP/storefront behavior against `magento.test` directly.
+
+**a) Start the tunnel** (run on Windows, not WSL, since that's where the `magento.test` hosts entry and
+Docker Desktop's port forwarding live):
+
+```powershell
+ngrok http https://magento.test:443
+```
+
+Do **not** add `--host-header=magento.test`. Magento's admin area enforces that the request's actual
+Host header matches the configured Base URL's host
+(`Magento\Backend\App\Area\FrontNameResolver::isHostBackend()`); forcing the Host header to
+`magento.test` while Base URL points at the tunnel breaks `/admin` with a themed 404 (storefront pages
+still work fine, since only the admin area enforces this check).
+
+Copy the public URL ngrok prints, e.g. `https://ff04-197-42-230-137.ngrok-free.app`.
+
+**b) Point Magento at the tunnel URL** (from `~/sites/magento.test` in WSL):
+
+```bash
+bin/magento config:set web/unsecure/base_url "https://<ngrok-domain>/"
+bin/magento config:set web/secure/base_url "https://<ngrok-domain>/"
+bin/magento config:set web/cookie/cookie_domain "<ngrok-domain>"
+bin/magento cache:flush
+```
+
+(Trailing slash required on the base URLs.) From now on, browse the admin and storefront through
+`https://<ngrok-domain>/...` instead of `https://magento.test/...` — the two are mutually exclusive for
+`/admin` while Base URL points at the tunnel (the host check above will 404 the other one).
+
+**c) Test the connect flow**, then revert when done so `magento.test` works normally again:
+
+```bash
+bin/magento config:set web/unsecure/base_url "https://magento.test/"
+bin/magento config:set web/secure/base_url "https://magento.test/"
+bin/magento config:set web/cookie/cookie_domain "magento.test"
+bin/magento cache:flush
+```
+
+Stop the ngrok process too — free-tier tunnels generate a new random subdomain on every restart, so
+you'll repeat step (b) with the new URL next time you need it.
+
+### 5. Configure it
 
 1. Log in to admin (`bin/magento info:adminuri`).
 2. Go to **Stores → Configuration** and find the **Charla** section (if it is not a top-level tab, search "Charla" in the admin search).
 3. Enter your Charla **Property ID / Public Key** (from https://app.charla.com → Settings → your property), save, then run `bin/magento cache:flush`.
 
-### 5. Test checklist
+### 6. Test checklist
 
 - **Widget loads:** open https://magento.test in a private window. The Charla widget should appear.
 - **Toggle off:** clear the Property ID (or disable the module) and confirm the widget disappears and no Charla script tag remains.
@@ -231,7 +288,7 @@ bin/magento module:status Charla_Widget
 - **Disable and re-enable:** `bin/magento module:disable Charla_Widget`, then `setup:upgrade`, then enable again, and confirm the saved config survives.
 - **Code style:** `bin/phpcs app/code/Charla/Widget` (the Marketplace checks against the Magento2 standard).
 
-### 6. Iterating: push to git, pull, refresh
+### 7. Iterating: push to git, pull, refresh
 
 Workflow: change the code wherever you develop it, push to GitHub, then pull into the WSL working copy (`~/charla-plugin-magento2`) and sync the module into Magento. Never edit or commit from Magento's `src/` folder.
 

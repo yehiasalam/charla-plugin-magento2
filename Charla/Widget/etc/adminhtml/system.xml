@@ -1,12 +1,12 @@
 <?xml version="1.0"?>
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
     <system>
-        <tab id="charla" translate="label" sortOrder="10">
+        <tab id="charla" translate="label" sortOrder="9999">
             <label>Charla</label>
         </tab>
         <section id="charla" translate="label" sortOrder="130" showInDefault="1" showInWebsite="1" showInStore="1">
             <class>separator-top</class>
-            <label>Widget Settings</label>
+            <label>Widget Settings (Manual)</label>
             <tab>charla</tab>
             <resource>Charla_Widget::widget_settings</resource>
             <group id="connect" translate="label" type="text" sortOrder="5" showInDefault="1" showInWebsite="0" showInStore="0">
@@ -19,7 +19,7 @@
                 <label>Widget Settings</label>
                 <field id="property" translate="label" type="text" sortOrder="1" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Property ID</label>
-                    <comment>Set automatically when you connect with Charla. Only change it to use a different Charla property: enter its Public Key, found in the General section of the property settings in Charla.</comment>
+                    <comment>Set automatically when you connect with Charla. Use it when testing locally or when your store is not public yet and Charla can't reach it.</comment>
                 </field>
             </group>
         </section>
