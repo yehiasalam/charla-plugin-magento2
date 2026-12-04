@@ -5,7 +5,6 @@ use Charla\Widget\Model\Config;
 use Magento\Backend\Block\Template\Context;
 use Magento\Config\Block\System\Config\Form\Field;
 use Magento\Framework\Data\Form\Element\AbstractElement;
-use Magento\Framework\Data\Form\FormKey;
 use Magento\Framework\View\Helper\SecureHtmlRenderer;
 
 /**
@@ -16,22 +15,17 @@ class Connect extends Field
     /** @var Config */
     private $charlaConfig;
 
-    /** @var FormKey */
-    private $formKey;
-
     /** @var SecureHtmlRenderer */
     private $secureRenderer;
 
     public function __construct(
         Context $context,
         Config $charlaConfig,
-        FormKey $formKey,
         SecureHtmlRenderer $secureRenderer,
         array $data = []
     ) {
         parent::__construct($context, $data);
         $this->charlaConfig = $charlaConfig;
-        $this->formKey = $formKey;
         $this->secureRenderer = $secureRenderer;
     }
 
