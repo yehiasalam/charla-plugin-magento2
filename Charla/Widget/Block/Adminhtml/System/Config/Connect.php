@@ -40,7 +40,7 @@ class Connect extends Field
         $connected = $this->charlaConfig->getPropertyId() !== '';
         $label = $connected ? __('Reconnect with Charla') : __('Connect with Charla');
         $hint = $connected
-            ? __('This store is connected to the Charla property %1.', $this->escapeHtml($this->charlaConfig->getPropertyId()))
+            ? __('This store is connected to Charla property %1.', $this->escapeHtml($this->charlaConfig->getPropertyId()))
             : __('Connect your store to an existing or new Charla account. The chat widget will be automatically installed and your product catalog will be synced.');
 
         $html = '';
