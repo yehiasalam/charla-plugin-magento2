@@ -231,9 +231,27 @@ bin/magento module:status Charla_Widget
 - **Disable and re-enable:** `bin/magento module:disable Charla_Widget`, then `setup:upgrade`, then enable again, and confirm the saved config survives.
 - **Code style:** `bin/phpcs app/code/Charla/Widget` (the Marketplace checks against the Magento2 standard).
 
-### 6. Iterating on changes
+### 6. Iterating: push to git, pull, refresh
 
-Edit files in `~/charla-plugin-magento2/Charla/Widget` (open it with VS Code via `code ~/charla-plugin-magento2`) so git only tracks the repo, then sync into Magento:
+Workflow: change the code wherever you develop it, push to GitHub, then pull into the WSL working copy (`~/charla-plugin-magento2`) and sync the module into Magento. Never edit or commit from Magento's `src/` folder.
+
+**a) Push your changes (on the machine where you edit):**
+
+```bash
+git add -A
+git commit -m "Describe the change"
+git push origin main        # use your branch name if it is not main
+```
+
+**b) Pull in WSL:**
+
+```bash
+cd ~/charla-plugin-magento2
+git status                  # should be clean; commit or stash local edits first
+git pull 
+```
+
+**c) Sync the module into Magento and refresh:**
 
 ```bash
 rsync -a --delete ~/charla-plugin-magento2/Charla/Widget/ ~/sites/magento.test/src/app/code/Charla/Widget/
@@ -242,17 +260,36 @@ bin/copytocontainer app/code        # only if the container does not pick up cha
 bin/magento cache:flush
 ```
 
+`--delete` removes files from Magento that you deleted in the repo, so the two stay identical.
+
+**d) Run extra commands depending on what changed:**
+
 | You changed | Run |
 |---|---|
-| PHP logic | usually nothing, then re-sync |
-| `etc/*.xml` (config, CSP, layout), templates | `bin/magento cache:flush` |
-| `db_schema.xml` or patches | `bin/magento setup:upgrade` |
+| PHP logic | nothing extra (steps b and c are enough) |
+| `etc/*.xml` (config, CSP, layout), templates | `bin/magento cache:flush` (already in step c) |
+| `module.xml` version, `db_schema.xml`, or patches | `bin/magento setup:upgrade`, then `bin/magento cache:flush` |
 | New plugin, preference, or constructor args | `bin/clinotty rm -rf generated/code generated/metadata`, then `bin/magento cache:flush` |
-| LESS / JS / static files | `rm -rf src/pub/static/frontend src/var/view_preprocessed`, then reload |
+| LESS / JS / static files | `rm -rf src/pub/static/frontend src/var/view_preprocessed`, then hard-refresh the browser |
+
+**One-command refresh (optional).** Save this as `~/refresh-charla.sh`, run `chmod +x ~/refresh-charla.sh`, and then use `~/refresh-charla.sh` after each push:
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+git -C ~/charla-plugin-magento2 pull
+rsync -a --delete ~/charla-plugin-magento2/Charla/Widget/ ~/sites/magento.test/src/app/code/Charla/Widget/
+cd ~/sites/magento.test
+bin/copytocontainer app/code
+bin/magento setup:upgrade
+bin/magento cache:flush
+```
+
+This runs `setup:upgrade` every time, which is slower but safe. Remove that line if you only change PHP or templates. Afterwards reload https://magento.test in a private window and recheck the test checklist.
+
+If `git pull` complains about local changes, run `git stash` first (or `git checkout -- .` to discard them), then pull again.
 
 Debugging: logs are in `var/log/` (`bin/log`). Xdebug runs in its own `phpfpm-xdebug` container and is triggered per request by the `XDEBUG_SESSION` cookie (use the Xdebug helper browser extension). The old `bin/xdebug enable/disable` script is deprecated. VS Code path mapping: `/var/www/html` to your `src` folder.
-
-Commit and push changes from `~/charla-plugin-magento2`, not from Magento's `src/` folder.
 
 ---
 
