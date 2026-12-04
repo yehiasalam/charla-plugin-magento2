@@ -41,12 +41,12 @@ class Connect extends Field
         $label = $connected ? __('Reconnect with Charla') : __('Connect with Charla');
         $hint = $connected
             ? __('This store is connected to the Charla property %1.', $this->escapeHtml($this->charlaConfig->getPropertyId()))
-            : __('Creates an integration for Charla, then takes you to Charla to sign in or sign up. The widget and your products are set up automatically.');
+            : __('Connect your store to an existing or new Charla account. The chat widget will be automatically installed and your product catalog will be synced.');
 
         $html = '';
         if (!$connected) {
             $imageUrl = $this->getViewFileUrl('Charla_Widget::images/onboarding.png');
-            $html .= '<p><img src="' . $this->escapeHtmlAttr($imageUrl) . '" alt="" style="max-width: 100%;" /></p>';
+            $html .= '<p><img src="' . $this->escapeHtmlAttr($imageUrl) . '" alt="" style="width: 600px;" /></p>';
         }
 
         $html .= '<button type="button" id="charla-connect-button" class="action-default primary">'
