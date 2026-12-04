@@ -43,7 +43,13 @@ class Connect extends Field
             ? __('This store is connected to the Charla property %1.', $this->escapeHtml($this->charlaConfig->getPropertyId()))
             : __('Creates an integration for Charla, then takes you to Charla to sign in or sign up. The widget and your products are set up automatically.');
 
-        $html = '<button type="button" id="charla-connect-button" class="action-default primary">'
+        $html = '';
+        if (!$connected) {
+            $imageUrl = $this->getViewFileUrl('Charla_Widget::images/onboarding.png');
+            $html .= '<p><img src="' . $this->escapeHtmlAttr($imageUrl) . '" alt="" style="max-width: 100%;" /></p>';
+        }
+
+        $html .= '<button type="button" id="charla-connect-button" class="action-default primary">'
             . '<span>' . $this->escapeHtml($label) . '</span></button>';
         if ($connected) {
             $html .= ' <button type="button" id="charla-disconnect-button" class="action-default">'

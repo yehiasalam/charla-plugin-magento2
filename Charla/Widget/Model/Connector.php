@@ -122,7 +122,6 @@ class Connector
      * Disconnects the store from its Charla property. Charla unlinks the store and clears the webhook on this side
      * through the REST endpoint; the settings are cleared here as well, so it holds even if that call did not make it.
      *
-     * @return string The Charla url to send the merchant's browser to
      * @throws LocalizedException
      */
     public function disconnect()
@@ -140,8 +139,6 @@ class Connector
         // 404: Charla no longer has this store linked, so there is only the local state left to clear
         $this->post($this->config->getCharlaUrl() . '/externaladobemagento/disconnect', $body, ['X-Charla-Signature: ' . $signature], [404]);
         $this->config->clearSettings();
-
-        return $this->config->getCharlaUrl() . '/settings/integrations';
     }
 
     /**

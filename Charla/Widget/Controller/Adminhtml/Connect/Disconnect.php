@@ -27,10 +27,9 @@ class Disconnect extends Action implements HttpPostActionInterface
 
     public function execute()
     {
-        $redirect = $this->resultRedirectFactory->create();
-
         try {
-            return $redirect->setUrl($this->connector->disconnect());
+            $this->connector->disconnect();
+            $this->messageManager->addSuccessMessage(__('This store was disconnected from Charla.'));
         } catch (LocalizedException $e) {
             $this->messageManager->addErrorMessage(__('Could not disconnect from Charla: %1', $e->getMessage()));
         } catch (\Throwable $e) {
@@ -38,6 +37,6 @@ class Disconnect extends Action implements HttpPostActionInterface
             $this->messageManager->addErrorMessage(__('Could not disconnect from Charla. Please try again, the details are in the Magento log.'));
         }
 
-        return $redirect->setPath('adminhtml/system_config/edit', ['section' => 'charla']);
+        return $this->resultRedirectFactory->create()->setPath('adminhtml/system_config/edit', ['section' => 'charla']);
     }
 }
