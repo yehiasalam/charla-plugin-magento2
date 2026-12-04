@@ -12,9 +12,9 @@
     ],
     "minimum-stability": "dev",
     "require": {
-        "magento/framework": "*",
-        "magento/module-integration": "*",
-        "magento/module-webapi": "*"
+        "magento/framework": "103.0.*",
+        "magento/module-integration": "100.4.*",
+        "magento/module-webapi": "100.4.*"
     },
     "autoload": {
         "files": [
